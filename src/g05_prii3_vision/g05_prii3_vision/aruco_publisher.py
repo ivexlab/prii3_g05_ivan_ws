@@ -10,6 +10,8 @@ de TODOS los marcadores detectados en cada fotograma.
   posición 3D del marcador respecto a la cámara (metros).
 - Si no se detecta nada, publica una lista vacía: así se ve con
   `ros2 topic echo` que los ArUcos desaparecen.
+- Publica además la imagen con los marcadores dibujados en <topic>/debug
+  (verla con: ros2 run rqt_image_view rqt_image_view /g05/arucos/debug).
 """
 
 import json
@@ -19,6 +21,7 @@ import numpy as np
 import rclpy
 import yaml
 from rclpy.node import Node
+from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
 
@@ -54,7 +57,7 @@ class ArucoPublisher(Node):
         self.declare_parameter('camera_index', 0)
         self.declare_parameter('topic', '/g05/arucos')
         self.declare_parameter('rate', 10.0)
-        self.declare_parameter('show_window', True)
+        self.declare_parameter('show_window', False)
         self.declare_parameter('calibration_file', '')
         self.declare_parameter('marker_length', 0.10)  # metros
 
@@ -97,6 +100,7 @@ class ArucoPublisher(Node):
                                    dtype=np.float32)
 
         self.pub = self.create_publisher(String, topic, 10)
+        self.pub_debug = self.create_publisher(Image, topic + '/debug', 1)
         self.create_timer(1.0 / rate, self.bucle)
         self.get_logger().info(f'Publicando ArUcos DICT_4X4_100 en {topic}')
 
@@ -140,13 +144,24 @@ class ArucoPublisher(Node):
         })
         self.pub.publish(msg)
 
+        img = Image()
+        img.header.stamp = self.get_clock().now().to_msg()
+        img.header.frame_id = 'camara_cenital'
+        img.height, img.width = frame.shape[:2]
+        img.encoding = 'bgr8'
+        img.step = img.width * 3
+        img.data = frame.tobytes()
+        self.pub_debug.publish(img)
+
+        # Ventana de OpenCV opcional (puede chocar con el Qt de ROS)
         if self.mostrar:
             cv2.imshow('ArUco cenital (g05)', frame)
             cv2.waitKey(1)
 
     def destroy_node(self):
         self.cap.release()
-        cv2.destroyAllWindows()
+        if self.mostrar:
+            cv2.destroyAllWindows()
         super().destroy_node()
 
 

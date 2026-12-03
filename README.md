@@ -5,7 +5,8 @@ grupo 05.
 
 Incluye el trabajo de Sprint 1, las actividades preparatorias
 con TurtleBot3, Gazebo y LIDAR, los comportamientos de simulación
-desarrollados para Sprint 2 y la implementación final en el Jetbot real.
+desarrollados para Sprint 2, la implementación en el Jetbot real
+y la parte de simulación del Sprint 3 (ArUco, mapas y navegación).
 
 ## Estado actual
 
@@ -18,25 +19,29 @@ desarrollados para Sprint 2 y la implementación final en el Jetbot real.
   ante obstáculos mediante LIDAR.
 - Calibración y demostración de cámara/ArUco del equipo: consultar
   el material preparado por el compañero responsable.
+- Sprint 3 (simulación): publicación de ArUcos en un topic, navegación
+  guiada, predefinida y autónoma con ArUco por el laboratorio F1L3.
+- Sprint 3 (robot real): pendiente.
 
 ## Entorno utilizado
 
 - Ubuntu 24.04 LTS.
 - ROS 2 Jazzy Jalisco en el portátil.
-- ROS 2 Foxy en el Jetbot.
+- ROS 2 Humble en el Jetbot (Jetson Orin).
 - Python 3.
 - Shell: zsh en el portátil y bash en el Jetbot.
-- Gazebo Sim para las pruebas de TurtleBot3.
+- Gazebo Sim (Harmonic) para las pruebas de TurtleBot3.
 
 > El enunciado del Sprint 1 indica Ubuntu 22.04 y ROS 2 Humble.
 > Este workspace se ha desarrollado y probado en Ubuntu 24.04
-> con ROS 2 Jazzy. La parte del Jetbot se ha probado con ROS 2 Foxy.
+> con ROS 2 Jazzy. La parte del Jetbot se ha probado con ROS 2 Humble
+> sobre una Jetson Orin.
 
 ## Descargar el workspace
 
 ```zsh
 cd ~/Documents
-git clone [https://github.com/IvanEscuriola/prii3_g05_ivan_ws.git](https://github.com/IvanEscuriola/prii3_g05_ivan_ws.git) proy3
+git clone https://github.com/ivexlab/prii3_g05_ivan_ws.git proy3
 cd proy3
 ```
 
@@ -61,7 +66,13 @@ sudo apt install \
   ros-jazzy-turtlebot3-teleop \
   ros-jazzy-rviz2 \
   ros-jazzy-rqt-publisher \
-  ros-jazzy-rqt-reconfigure
+  ros-jazzy-rqt-reconfigure \
+  ros-jazzy-rqt-image-view \
+  ros-jazzy-turtlebot3-navigation2 \
+  ros-jazzy-navigation2 \
+  ros-jazzy-nav2-bringup \
+  ros-jazzy-nav2-simple-commander \
+  python3-yaml
 ```
 
 Cargar ROS 2 en cada terminal zsh:
@@ -132,14 +143,43 @@ src/
 │   └── g05_prii3_move_jetbot/
 │       └── draw_number.py
 │
-└── g05_prii3_vision/
-    └── g05_prii3_vision/
-        └── detectar_aruco.py
+├── g05_prii3_vision/
+│   ├── launch/
+│   │   └── aruco_cenital.launch.py
+│   └── g05_prii3_vision/
+│       ├── detectar_aruco.py
+│       └── aruco_publisher.py
+│
+├── g05_prii3_nav_turtlebot/
+│   ├── launch/
+│   │   ├── simulacion_f1l3.launch.py
+│   │   ├── navegacion_guiada.launch.py
+│   │   ├── navegacion_predefinida.launch.py
+│   │   └── navegacion_autonoma.launch.py
+│   ├── g05_prii3_nav_turtlebot/
+│   │   ├── initial_pose.py
+│   │   ├── predefined_navigation.py
+│   │   └── autonomous_navigation.py
+│   ├── worlds/
+│   │   └── f1l3.world
+│   ├── models/
+│   │   └── aruco_5/, aruco_6/, aruco_17/
+│   └── maps/
+│       └── mapa_f1l3_gazebo.pgm / .yaml
+│
+└── g05_prii3_nav_jetbot/
+    └── (pendiente: parte real del Sprint 3)
+
+docs/
+└── sprint3/
+    ├── f1l3_planta.png
+    └── ejercicios/
 ```
 
 La estructura muestra los archivos principales; cada paquete incluye
 también sus archivos de configuración ROS, como `package.xml`
-y `setup.py`.
+y `setup.py`. La carpeta `docs/` contiene material de apoyo para la
+memoria y la presentación.
 
 Para ver la estructura real:
 
@@ -338,7 +378,7 @@ entornos desconocidos ni como un sistema de seguridad para un robot real.
 ## Sprint 2 — Dibujo del 0 en Jetbot real
 
 Esta implementación se ha desarrollado y probado en el Jetbot real
-con ROS 2 Foxy. El robot dibuja un `0` mediante una secuencia de
+con ROS 2 Humble. El robot dibuja un `0` mediante una secuencia de
 avances y giros controlados por velocidad y tiempo.
 
 ### Ejecución en el Jetbot
@@ -348,7 +388,7 @@ Conectarse al Jetbot por SSH y ejecutar:
 ```bash
 cd ~/prii3_ivan_ws
 
-source /opt/ros/foxy/setup.bash
+source /opt/ros/humble/setup.bash
 source /home/jetbot/jetbot_ws/install/setup.bash
 source ~/prii3_ivan_ws/install/local_setup.bash
 
@@ -371,7 +411,7 @@ de reanudación mediante el servicio correspondiente.
 En otra terminal del Jetbot:
 
 ```bash
-source /opt/ros/foxy/setup.bash
+source /opt/ros/humble/setup.bash
 source /home/jetbot/jetbot_ws/install/setup.bash
 source ~/prii3_ivan_ws/install/local_setup.bash
 ```
@@ -429,6 +469,9 @@ Se ha comprobado que el robot:
 
 ## Visión — prueba personal de detección ArUco
 
+> El nodo ROS de detección de ArUcos del Sprint 3 (`aruco_publisher`)
+> se describe en «Sprint 3 — PBI 3.1».
+
 El script experimental detecta marcadores del diccionario
 `DICT_4X4_50` y muestra su ID. También dibuja ejes 3D usando
 un modelo de cámara aproximado, ya que esta prueba se ejecuta
@@ -451,6 +494,159 @@ Pulsar `q` en la ventana para salir.
 
 El entorno virtual `.venv-vision` no se incluye en Git. Su configuración
 depende del equipo donde se ejecute.
+
+## Sprint 3 — Visión, mapas y navegación (simulación)
+
+Objetivo: el robot identifica marcadores ArUco, utiliza un mapa del
+laboratorio F1L3, estima su posición y navega hasta poses dentro del mapa.
+
+Esta sección cubre la **parte de simulación** (TurtleBot3 en Gazebo).
+La parte del robot real (Jetbot) está pendiente y se documentará junto al
+paquete `g05_prii3_nav_jetbot`.
+
+### Entorno del Sprint 3
+
+| | |
+|---|---|
+| Sistema | Ubuntu 24.04 |
+| ROS 2 | Jazzy |
+| Simulador | Gazebo Harmonic |
+| Robot | TurtleBot3 `burger` (PBI 3.2 y 3.3) y `waffle_pi` con cámara (PBI 3.4) |
+
+Las dependencias están incluidas en «Dependencias» y la compilación
+es la general del workspace.
+
+### Paquetes del Sprint 3
+
+#### `g05_prii3_nav_turtlebot` (simulación)
+
+```text
+g05_prii3_nav_turtlebot/
+├── launch/
+│   ├── simulacion_f1l3.launch.py         Gazebo + mundo F1L3 + TurtleBot3
+│   ├── navegacion_guiada.launch.py       PBI 3.2
+│   ├── navegacion_predefinida.launch.py  PBI 3.3
+│   └── navegacion_autonoma.launch.py     PBI 3.4
+├── g05_prii3_nav_turtlebot/
+│   ├── initial_pose.py                   Fija la pose inicial en AMCL
+│   ├── predefined_navigation.py          Nodo del PBI 3.3
+│   └── autonomous_navigation.py          Nodo del PBI 3.4
+├── worlds/f1l3.world                     Mundo F1L3 adaptado a Gazebo Harmonic
+├── models/aruco_5, aruco_6, aruco_17     ArUcos DICT_4X4 para Gazebo
+└── maps/mapa_f1l3_gazebo.{pgm,yaml}      Mapa del F1L3
+```
+
+#### `g05_prii3_nav_jetbot` (robot real)
+
+Paquete creado para el Jetbot. Pendiente de la parte real del sprint.
+
+#### `g05_prii3_vision`
+
+Contiene el nodo `aruco_publisher` del PBI 3.1.
+
+### Mundo y mapa
+
+- El mundo `f1l3.world` proporcionado (Gazebo Classic) se ha adaptado a
+  Gazebo Harmonic: plugins de sistema, materiales y spawn del robot desde
+  el launch.
+- Los ArUcos originales eran `DICT_5X5_100`; se han regenerado en
+  `DICT_4X4` (ids 5, 6 y 17), compatibles con `DICT_4X4_50` y
+  `DICT_4X4_100`.
+- El mapa `mapa_f1l3_gazebo` se ha generado a partir de la geometría de las
+  paredes del mundo (resolución 0,05 m). Las coordenadas del mapa coinciden
+  con las de Gazebo. El SLAM en simulación (Cartographer y slam_toolbox) no
+  produjo un mapa utilizable: el LIDAR del TurtleBot3 tiene un alcance de
+  3,5 m y el F1L3 tiene pasillos largos y salas grandes sin referencias.
+- Punto de salida del robot (pasillo): `(-2.0, -5.6)`, orientación 0.
+- Vista cenital con coordenadas: `docs/sprint3/f1l3_planta.png`.
+
+### PBI 3.1 — ArUcos de la cámara cenital en un topic
+
+Detecta en tiempo real los ArUcos `DICT_4X4_100` con una cámara USB y
+publica en `/g05/arucos` (`std_msgs/String`, JSON) el id y las coordenadas
+de todos los marcadores detectados.
+
+```zsh
+ros2 launch g05_prii3_vision aruco_cenital.launch.py camera_index:=0
+```
+
+Comprobación:
+
+```zsh
+ros2 topic echo /g05/arucos
+ros2 run rqt_image_view rqt_image_view /g05/arucos/debug
+```
+
+Formato del mensaje:
+
+```json
+{"stamp": 12.3, "n": 2, "markers": [{"id": 5, "px": [149.5, 199.5]}, {"id": 42, "px": [449.5, 299.5]}]}
+```
+
+- `px`: centro del marcador en píxeles.
+- Con `calibration_file:=<ruta.yml>` y `marker_length:=<lado en m>` se
+  publica también `cam_xyz_m`, la posición 3D respecto a la cámara.
+- Si un marcador deja de verse, desaparece de la lista (`"n": 0` si no
+  hay ninguno).
+
+### PBI 3.2 — Navegación guiada con RViz
+
+```zsh
+ros2 launch g05_prii3_nav_turtlebot navegacion_guiada.launch.py
+```
+
+Arranca Gazebo, Nav2 con el mapa F1L3, RViz y el nodo `initial_pose`, que
+fija la pose inicial automáticamente. Cuando la terminal muestra
+`AMCL localizado`, se usa **2D Goal Pose** en RViz para indicar el destino.
+
+### PBI 3.3 — Navegación predefinida
+
+```zsh
+ros2 launch g05_prii3_nav_turtlebot navegacion_predefinida.launch.py
+```
+
+El nodo `predefined_navigation` (Nav2 Simple Commander) fija la pose
+inicial en el pasillo y lleva el robot de forma autónoma hasta un punto
+dentro del laboratorio.
+
+| | x | y | yaw |
+|---|---|---|---|
+| Inicio (pasillo) | -2.0 | -5.6 | 0 |
+| Destino (laboratorio) | -2.0 | 1.5 | π/2 |
+
+### PBI 3.4 — Navegación autónoma con ArUco
+
+```zsh
+ros2 launch g05_prii3_nav_turtlebot navegacion_autonoma.launch.py aruco_id:=5
+ros2 launch g05_prii3_nav_turtlebot navegacion_autonoma.launch.py aruco_id:=6
+ros2 launch g05_prii3_nav_turtlebot navegacion_autonoma.launch.py aruco_id:=17
+```
+
+El launch usa un TurtleBot3 `waffle_pi` (con cámara) y coloca en la puerta
+del laboratorio el ArUco indicado. El nodo `autonomous_navigation`:
+
+1. Parte del pasillo.
+2. Navega hasta la puerta del laboratorio `(1.21, -4.8)`, mirando al ArUco.
+3. Lee el ArUco con la cámara (`/camera/image_raw`, `DICT_4X4_100`). Lo da
+   por válido tras 5 lecturas seguidas del mismo id.
+4. Navega al destino asociado:
+
+| ArUco | Destino (x, y) | Zona |
+|---|---|---|
+| 5 | (-2.0, 1.5) | Zona delantera del laboratorio |
+| 6 | (-2.5, 4.35) | Entre la 1.ª y la 2.ª fila de mesas |
+| 17 | (1.5, 7.5) | Fondo a la derecha |
+
+La imagen de la cámara con la detección se publica en `/aruco/debug`
+(RViz: *Add → By topic → /aruco/debug → Image*).
+
+### Notas
+
+- No se abren ventanas de OpenCV (`cv2.imshow`): en este entorno chocan con
+  el Qt de RViz/Gazebo y cierran el proceso. Las imágenes de depuración se
+  publican como topics.
+- Antes de cada lanzamiento conviene cerrar simulaciones anteriores
+  (`pkill -f "gz sim"`, `pkill -f rviz2`) para evitar nodos duplicados.
 
 ## Comprobaciones ROS útiles
 
