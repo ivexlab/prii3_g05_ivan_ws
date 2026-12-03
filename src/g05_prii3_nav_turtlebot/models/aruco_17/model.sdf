@@ -1,0 +1,28 @@
+<?xml version='1.0'?>
+<sdf version='1.8'>
+  <model name='aruco_17'>
+    <!-- ArUco DICT_4X4_50 id 17. Placa vertical de 20x20 cm (marcador negro 16 cm). -->
+    <static>true</static>
+    <link name='aruco_link'>
+      <pose>0 0 0 0 1.5708 0</pose>
+      <collision name='collision'>
+        <geometry><box><size>0.20 0.20 0.001</size></box></geometry>
+      </collision>
+      <visual name='aruco_visual'>
+        <geometry><box><size>0.20 0.20 0.001</size></box></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+          <specular>0 0 0 1</specular>
+          <pbr>
+            <metal>
+              <albedo_map>model://aruco_17/materials/textures/aruco_17.png</albedo_map>
+              <roughness>1.0</roughness>
+              <metalness>0.0</metalness>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>
