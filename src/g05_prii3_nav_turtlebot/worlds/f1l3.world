@@ -2,6 +2,7 @@
 <!-- Mundo F1L3 adaptado de Gazebo Classic a Gazebo Harmonic (ROS 2 Jazzy). El robot se crea desde el launch. -->
 <sdf version="1.8">
   <world name="default">
+    <!-- ArUcos: no van fijos en el mundo; el launch del PBI 3.4 coloca en la puerta el que se elija (aruco_id:=5|6|17). -->
     <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics" />
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands" />
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster" />
@@ -1538,20 +1539,5 @@
       </link>
       <static>1</static>
     </model>
-    <include>
-      <uri>model://aruco_5</uri>
-      <name>aruco_5</name>
-      <pose>1.21029 -3.26225 0.1 0 0 -1.55471</pose>
-    </include>
-    <include>
-      <uri>model://aruco_6</uri>
-      <name>aruco_6</name>
-      <pose>-2.82517 -2.36583 0.1 0 0 -1.5895</pose>
-    </include>
-    <include>
-      <uri>model://aruco_17</uri>
-      <name>aruco_17</name>
-      <pose>-2.30544 -2.17653 0.1 0 0 -1.57912</pose>
-    </include>
   </world>
 </sdf>

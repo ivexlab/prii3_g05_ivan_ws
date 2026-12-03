@@ -35,14 +35,17 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='Ivan',
-    maintainer_email='xivanxesc6@gmail.com',
+    maintainer_email='ivan@todo.todo',
     description='Sprint 3 G05: navegación del TurtleBot3 en el F1L3 (simulación)',
     license='Apache License 2.0',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'initial_pose = g05_prii3_nav_turtlebot.initial_pose:main',
-            'predefined_navigation = g05_prii3_nav_turtlebot.predefined_navigation:main',
+            'predefined_navigation = '
+            'g05_prii3_nav_turtlebot.predefined_navigation:main',
+            'autonomous_navigation = '
+            'g05_prii3_nav_turtlebot.autonomous_navigation:main',
         ],
     },
 )
