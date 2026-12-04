@@ -1,0 +1,139 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="proyecto">
+
+    <!-- Versión para ROS 2 Jazzy + Gazebo Harmonic (gz sim).
+
+         Coordenadas del reglamento oficial de Eurobot (G.1, "Top view of the playing area"):
+         origen en la esquina del tablero (lado amarillo), x a lo largo de los 3 m hacia el
+         lado azul, y a lo largo de los 2 m. El tablero ocupa x en [0, 3] e y en [0, 2] m;
+         su centro es (1.5, 1.0). ArUco fijos: 20 (0.6, 1.4), 21 (2.4, 1.4), 22 (0.6, 0.6),
+         23 (2.4, 0.6). -->
+
+    <!-- Física: paso de 1 ms y tiempo real, como en el mundo de Gazebo Classic.
+         (Los parámetros del solver ODE de Classic no existen en Harmonic.) -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- Sistemas de Gazebo Harmonic: física, comandos de la GUI, escena, sensores (cámaras y
+         lidar se renderizan con ogre2) e IMU -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.7 0.7 0.7 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <!-- Luz (en Classic era model://sun; aquí se define directamente para no descargar nada) -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- Suelo (en Classic era model://ground_plane) -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ArUco 8 -->
+    <include>
+      <uri>model://aruco_8</uri>
+      <pose>2.9 1.9 0.1 0 0 0</pose>
+    </include>
+
+    <!-- Valla -->
+    <include>
+      <uri>model://valla</uri>
+      <pose>1.5 1.0 0 0 0 3.14159265</pose>
+    </include>
+
+    <!-- Suelo Eurobot -->
+    <include>
+      <uri>model://eurobot_ground</uri>
+      <pose>1.5 1.0 0 0 0 0</pose>
+    </include>
+
+
+    <!-- =============================== -->
+    <!--           Overhead Camera       -->
+    <!-- =============================== -->
+
+    <model name='overhead_camera'>
+      <static>1</static>
+      <pose>1.563362 2.014103 1.520390 0 0.963999 -1.571593</pose>
+
+      <link name='overhead_camera_link'>
+        <sensor name='camera_sensor' type='camera'>
+          <always_on>1</always_on>
+          <update_rate>20</update_rate>
+          <visualize>1</visualize>
+
+          <camera>
+            <horizontal_fov>1.75</horizontal_fov>
+            <image>
+              <width>1280</width>
+              <height>720</height>
+              <format>R8G8B8</format>
+            </image>
+            <clip>
+              <near>0.1</near>
+              <far>100</far>
+            </clip>
+            <camera_info_topic>/overhead_camera/camera_info</camera_info_topic>
+          </camera>
+
+          <!-- En Harmonic el sensor publica directamente en este topic de Gazebo;
+               launch/eurobot_world.launch.py lo pasa a ROS con ros_gz_bridge -->
+          <topic>/overhead_camera/image_raw</topic>
+          <gz_frame_id>overhead_camera_link</gz_frame_id>
+        </sensor>
+      </link>
+    </model>
+
+
+    <!-- El robot (turtlebot3_waffle_aruco) no está aquí: lo añade eurobot_world.launch.py
+         con el ArUco elegido en el argumento aruco:=51..59 -->
+
+  </world>
+</sdf>
