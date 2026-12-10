@@ -22,6 +22,10 @@ y la parte de simulación del Sprint 3 (ArUco, mapas y navegación).
 - Sprint 3 (simulación): publicación de ArUcos en un topic, navegación
   guiada, predefinida y autónoma con ArUco por el laboratorio F1L3.
 - Sprint 3 (robot real): pendiente.
+- Sprint 4: navegación por odometría a los ArUco del tablero Eurobot
+  (simulación y Jetbot), un topic por ArUco de la cámara cenital y
+  navegación con Nav2 localizada con la cámara cenital (simulación; robot
+  real por validar).
 
 ## Entorno utilizado
 
@@ -647,6 +651,136 @@ La imagen de la cámara con la detección se publica en `/aruco/debug`
   publican como topics.
 - Antes de cada lanzamiento conviene cerrar simulaciones anteriores
   (`pkill -f "gz sim"`, `pkill -f rviz2`) para evitar nodos duplicados.
+
+## Sprint 4 — Tablero Eurobot: odometría y visión
+
+Todo el código de este sprint está en `eurobot_gazebo` (mundo del profesor
+portado a Jazzy) y en `g05_prii3_nav_eurobot`; los paquetes de sprints
+anteriores no se modifican.
+
+Tablero de 3 × 2 m con origen en la esquina inferior izquierda. ArUco del
+tablero: 20 (0.6, 1.4), 21 (2.4, 1.4), 22 (0.6, 0.6), 23 (2.4, 0.6).
+ArUco del robot del grupo 05: **52**.
+
+| Fichero (`g05_prii3_nav_eurobot`) | Uso |
+|---|---|
+| `aruco_cenital.py` | PBI 4.1: un topic por ArUco |
+| `navegar_arucos.py` | PBI 4.2: ruta por los ArUco con Nav2 y odometría |
+| `localizacion_camara.py` | PBI 4.3: publica `map → odom` con la pose de la cámara cenital |
+| `navegar_arucos_vision.py` | PBI 4.3: ruta con Nav2 usando las posiciones que da la cámara |
+| `calibrar_frente.py` | Frente del robot respecto a su ArUco y sentido de giro |
+| `launch/navegacion_vision_sim.launch.py` | PBI 4.3 en simulación (un único launch) |
+
+### Formato de los topics de la cámara cenital
+
+Igual que la cámara del laboratorio I3L7: `/overhead_camera/aruco_<ID>`,
+`std_msgs/String` con JSON:
+
+```json
+{"id": 52, "x": 1.552, "y": 1.001, "yaw": 0.0, "u": 643.2, "v": 341.0}
+```
+
+`u, v` son píxeles; `x, y` (m) y `yaw` (rad) son posiciones en el tablero.
+Los nodos de navegación solo leen estos topics, así que funcionan igual en
+simulación (los publica `aruco_cenital`) y en el laboratorio (los publica la
+cámara del I3L7).
+
+### PBI 4.1 — Un topic por ArUco (`aruco_cenital`)
+
+- Detecta `DICT_4X4_100` y crea `/overhead_camera/aruco_<ID>` al detectar
+  cada marcador.
+- `x, y, yaw` salen de una homografía imagen → suelo calculada con los cuatro
+  ArUco del tablero. A los ArUco de robot (51-59) se les corrige el paralaje
+  con la altura del marcador y la posición de la cámara.
+- Si un ArUco deja de verse durante 1 s, su topic se elimina (desaparece de
+  `ros2 topic list`).
+- Imagen de depuración: `/overhead_camera/aruco_debug` (centros y flecha del
+  frente del robot).
+
+Con la cámara cenital por USB (demostración del PBI 4.1). **No usar
+`ROS_DOMAIN_ID=28` en el I3L7**: ahí la cámara del laboratorio ya publica
+esos topics.
+
+```zsh
+ros2 run g05_prii3_nav_eurobot aruco_cenital --ros-args -p source:=usb -p camera_index:=0
+ros2 topic list | grep overhead_camera
+ros2 topic echo /overhead_camera/aruco_20
+```
+
+En simulación (imagen de Gazebo):
+
+```zsh
+ros2 launch eurobot_gazebo eurobot_world.launch.py aruco:=52
+ros2 run g05_prii3_nav_eurobot aruco_cenital
+ros2 run rqt_image_view rqt_image_view /overhead_camera/aruco_debug
+```
+
+### PBI 4.2 — Navegación guiada por odometría
+
+Nodo `navegar_arucos`: envía objetivos a `/navigate_to_pose` (frame `map`)
+en orden 22 → 20 → 21 → 23 → centro y espera el resultado de cada uno. Sin
+AMCL: el LIDAR pasa por encima de la valla, así que `map → odom` es fija.
+
+Simulación:
+
+```zsh
+ros2 launch eurobot_gazebo eurobot_world.launch.py aruco:=52
+ros2 launch eurobot_gazebo navigation.launch.py
+ros2 run g05_prii3_nav_eurobot navegar_arucos
+```
+
+Jetbot (robot en el centro, mirando a x = 0; encender la placa con el robot
+quieto para calibrar el giróscopo):
+
+```bash
+ros2 launch g05_prii3_nav_jetbot eurobot_nav.launch.py
+ros2 run g05_prii3_nav_eurobot navegar_arucos
+```
+
+### PBI 4.3 — Navegación guiada por visión (Nav2 + cámara cenital)
+
+Con odometría sola la pose deriva. Aquí la TF `map → odom` deja de ser fija:
+la publica `localizacion_camara` a partir de la pose del ArUco del robot que da
+la cámara cenital.
+
+```text
+rumbo        = yaw_aruco + front_offset
+map → base   = pose del ArUco − R(rumbo) · marker_offset
+map → odom   = (map → base) · (odom → base)⁻¹
+```
+
+Entre dos imágenes de la cámara Nav2 usa la odometría, y cada imagen nueva
+corrige la deriva. `navegar_arucos_vision` reutiliza `navegar_arucos`, pero
+toma las posiciones de los ArUco 20-23 de la cámara (y el centro como su
+punto medio).
+
+Simulación, un único launch (Gazebo + `aruco_cenital` + Nav2 con
+`localization:=false` + `localizacion_camara` + `navegar_arucos_vision`):
+
+```zsh
+ros2 launch g05_prii3_nav_eurobot navegacion_vision_sim.launch.py
+```
+
+Jetbot en el I3L7: todo en el namespace `/robot5` (también `/robot5/tf`,
+`/robot5/odom`, `/robot5/cmd_vel`) para no mezclarse con otros grupos en
+`ROS_DOMAIN_ID=28`. **Pendiente de validar en el robot.**
+
+```bash
+export ROS_DOMAIN_ID=28
+# Solo driver + Nav2 + localización, sin enviar la ruta
+ros2 launch g05_prii3_nav_eurobot navegacion_vision_jetbot.launch.py ruta:=false \
+    front_offset:=<rad> marker_x:=<m> altura_aruco:=<m>
+# Ruta completa
+ros2 launch g05_prii3_nav_eurobot navegacion_vision_jetbot.launch.py \
+    front_offset:=<rad> marker_x:=<m> altura_aruco:=<m>
+```
+
+- `front_offset`: ángulo entre el yaw que publica la cámara y el frente del
+  robot. Se mide con `calibrar_frente` (mueve el robot unos cm):
+  `ros2 run g05_prii3_nav_eurobot calibrar_frente --ros-args -r __ns:=/robot5`.
+- `marker_x`: distancia (m) del centro del ArUco al centro del robot, hacia
+  delante positiva.
+- `altura_aruco`: altura real del ArUco; la cámara del I3L7 supone 0.45 m.
 
 ## Comprobaciones ROS útiles
 
