@@ -33,7 +33,7 @@ setup(
             'navegar_arucos_vision = g05_prii3_nav_eurobot.navegar_arucos_vision:main',
             'aruco_cenital = g05_prii3_nav_eurobot.aruco_cenital:main',
             'localizacion_camara = g05_prii3_nav_eurobot.localizacion_camara:main',
-            'calibrar_frente = g05_prii3_nav_eurobot.calibrar_frente:main',
+            'vision_tour = g05_prii3_nav_eurobot.vision_tour:main',
         ],
     },
 )

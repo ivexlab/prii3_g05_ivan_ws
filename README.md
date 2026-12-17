@@ -24,8 +24,8 @@ y la parte de simulación del Sprint 3 (ArUco, mapas y navegación).
 - Sprint 3 (robot real): pendiente.
 - Sprint 4: navegación por odometría a los ArUco del tablero Eurobot
   (simulación y Jetbot), un topic por ArUco de la cámara cenital y
-  navegación con Nav2 localizada con la cámara cenital (simulación; robot
-  real por validar).
+  navegación guiada por la cámara cenital (simulación; robot real por
+  validar).
 
 ## Entorno utilizado
 
@@ -666,10 +666,10 @@ ArUco del robot del grupo 05: **52**.
 |---|---|
 | `aruco_cenital.py` | PBI 4.1: un topic por ArUco |
 | `navegar_arucos.py` | PBI 4.2: ruta por los ArUco con Nav2 y odometría |
-| `localizacion_camara.py` | PBI 4.3: publica `map → odom` con la pose de la cámara cenital |
-| `navegar_arucos_vision.py` | PBI 4.3: ruta con Nav2 usando las posiciones que da la cámara |
-| `calibrar_frente.py` | Frente del robot respecto a su ArUco y sentido de giro |
-| `launch/navegacion_vision_sim.launch.py` | PBI 4.3 en simulación (un único launch) |
+| `vision_tour.py` | PBI 4.3: ruta por los ArUco guiada solo por la cámara cenital |
+| `launch/vision_sim.launch.py` | PBI 4.3 en simulación (un único launch) |
+| `launch/vision_jetbot.launch.py` | PBI 4.3 en el JetBot (driver + `vision_tour` en `/g05`) |
+| `localizacion_camara.py`, `navegar_arucos_vision.py` | Alternativa del PBI 4.3 con Nav2 (simulación) |
 
 ### Formato de los topics de la cámara cenital
 
@@ -737,50 +737,78 @@ ros2 launch g05_prii3_nav_jetbot eurobot_nav.launch.py
 ros2 run g05_prii3_nav_eurobot navegar_arucos
 ```
 
-### PBI 4.3 — Navegación guiada por visión (Nav2 + cámara cenital)
+### PBI 4.3 — Navegación guiada por visión (`vision_tour`)
 
-Con odometría sola la pose deriva. Aquí la TF `map → odom` deja de ser fija:
-la publica `localizacion_camara` a partir de la pose del ArUco del robot que da
-la cámara cenital.
+Nodo portado del repositorio del grupo
+([jgarrod3/G05_Proyectos3](https://github.com/jgarrod3/G05_Proyectos3)), donde
+funciona en este mismo JetBot. El nodo es el mismo en Jazzy (simulación) y en
+Humble (JetBot). Usa **solo** lo que publica la cámara cenital, sin odometría,
+mapa ni Nav2:
 
-```text
-rumbo        = yaw_aruco + front_offset
-map → base   = pose del ArUco − R(rumbo) · marker_offset
-map → odom   = (map → base) · (odom → base)⁻¹
+- Pose del robot: `/overhead_camera/aruco_52`. Objetivos:
+  `/overhead_camera/aruco_20..23`. Como son fijos, guarda la media de sus 10
+  primeras lecturas y deja de escucharlos (no importa que el robot los tape).
+  El centro es el punto medio de los cuatro.
+- Control: gira hacia el objetivo y avanza corrigiendo el rumbo, con una
+  velocidad mínima de 0,08 m/s (zona muerta de los motores del JetBot). Los
+  últimos 10 cm los hace despacio; para a 2 cm o al pasar por el punto más
+  cercano, promedia varias lecturas con el robot quieto y corrige si el error
+  supera 3 cm (hasta dos veces). Si se pasa, retrocede.
+- Si la cámara deja de ver el robot, lo para.
+- **Corrección de altura:** la torre sitúa el ArUco del robot como si estuviera
+  a 0,45 m; el del JetBot está a **0,19 m**. Sin corregir, la posición sale
+  desplazada unos 20 cm. El nodo calcula con los píxeles de los ArUco del
+  tablero dónde toca el suelo el rayo y lo corta a la altura real.
+- **Autocalibración** (`calibrar:=true`, por defecto): avanza 15 cm, vuelve y
+  da una vuelta para medir el giro y el desplazamiento del ArUco respecto al
+  centro del robot. Al terminar, el log dice los valores para no repetirla.
+
+Simulación, un único launch (Gazebo + `aruco_cenital` + `vision_tour`):
+
+```zsh
+ros2 launch g05_prii3_nav_eurobot vision_sim.launch.py
+ros2 launch g05_prii3_nav_eurobot vision_sim.launch.py calibrar:=true   # como en el JetBot
 ```
 
-Entre dos imágenes de la cámara Nav2 usa la odometría, y cada imagen nueva
-corrige la deriva. `navegar_arucos_vision` reutiliza `navegar_arucos`, pero
-toma las posiciones de los ArUco 20-23 de la cámara (y el centro como su
-punto medio).
+Resultado en simulación: 5/5, error medio 1,7 cm. El launch del JetBot
+también se ha probado contra Gazebo (`use_driver:=false domain_id:=77`) con la
+cámara suponiendo 0,45 m, zona muerta simulada y autocalibración desde 0:
+5/5, error medio 1,0 cm.
 
-Simulación, un único launch (Gazebo + `aruco_cenital` + Nav2 con
-`localization:=false` + `localizacion_camara` + `navegar_arucos_vision`):
+**JetBot en el I3L7.** La cámara es la de la torre del laboratorio (no se
+toca). Todo lo del robot va en el namespace `/g05` (`/g05/cmd_vel`, `/g05/tf`…)
+y con `ROS_DOMAIN_ID=28`; el launch los fija solo. Colocar el robot en el
+centro del tablero con ~40 cm libres alrededor (autocalibración):
+
+```bash
+cd ~/prii3_ivan_ws && git pull
+colcon build --packages-select g05_prii3_nav_eurobot
+source install/setup.bash
+ros2 launch g05_prii3_nav_eurobot vision_jetbot.launch.py
+```
+
+Argumentos útiles:
+
+- `calibrar:=false robot_yaw_offset:=<rad> marker_offset:=<m> marker_offset_y:=<m>`:
+  sin autocalibración, con los valores que dio el log.
+- `robot_marker_height:=0.19`: altura del ArUco del JetBot (m, o cm si es > 2).
+- `altura_camara:=0.45`: altura que supone la torre.
+- `min_linear`, `max_linear`, `min_angular`, `tolerancia`.
+- `tour:=false`: solo el driver. Mover a mano:
+  `ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/g05/cmd_vel`.
+
+Comprobaciones desde otra terminal (`export ROS_DOMAIN_ID=28`):
+`ros2 topic echo /overhead_camera/aruco_52` y `ros2 topic info /g05/cmd_vel`.
+
+#### Alternativa con Nav2 (solo simulación)
+
+`localizacion_camara` publica `map → odom` a partir de la pose del ArUco del
+robot (en lugar de la TF fija) y `navegar_arucos_vision` envía la ruta a Nav2
+con las posiciones de los ArUco que da la cámara:
 
 ```zsh
 ros2 launch g05_prii3_nav_eurobot navegacion_vision_sim.launch.py
 ```
-
-Jetbot en el I3L7: todo en el namespace `/robot5` (también `/robot5/tf`,
-`/robot5/odom`, `/robot5/cmd_vel`) para no mezclarse con otros grupos en
-`ROS_DOMAIN_ID=28`. **Pendiente de validar en el robot.**
-
-```bash
-export ROS_DOMAIN_ID=28
-# Solo driver + Nav2 + localización, sin enviar la ruta
-ros2 launch g05_prii3_nav_eurobot navegacion_vision_jetbot.launch.py ruta:=false \
-    front_offset:=<rad> marker_x:=<m> altura_aruco:=<m>
-# Ruta completa
-ros2 launch g05_prii3_nav_eurobot navegacion_vision_jetbot.launch.py \
-    front_offset:=<rad> marker_x:=<m> altura_aruco:=<m>
-```
-
-- `front_offset`: ángulo entre el yaw que publica la cámara y el frente del
-  robot. Se mide con `calibrar_frente` (mueve el robot unos cm):
-  `ros2 run g05_prii3_nav_eurobot calibrar_frente --ros-args -r __ns:=/robot5`.
-- `marker_x`: distancia (m) del centro del ArUco al centro del robot, hacia
-  delante positiva.
-- `altura_aruco`: altura real del ArUco; la cámara del I3L7 supone 0.45 m.
 
 ## Comprobaciones ROS útiles
 
