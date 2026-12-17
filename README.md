@@ -662,11 +662,28 @@ Tablero de 3 × 2 m con origen en la esquina inferior izquierda. ArUco del
 tablero: 20 (0.6, 1.4), 21 (2.4, 1.4), 22 (0.6, 0.6), 23 (2.4, 0.6).
 ArUco del robot del grupo 05: **52**.
 
+### Demos: un launch por demo
+
+| Demo | Simulación (portátil, Jazzy) | JetBot real (Humble) |
+|---|---|---|
+| PBI 4.2 — odometría + Nav2 | `ros2 launch g05_prii3_nav_eurobot odometria_sim.launch.py` | `ros2 launch g05_prii3_nav_eurobot odometria_jetbot.launch.py` |
+| PBI 4.1 + 4.3 — cámara cenital | `ros2 launch g05_prii3_nav_eurobot vision_sim.launch.py` | `ros2 launch g05_prii3_nav_eurobot vision_jetbot.launch.py` |
+
+En el JetBot, antes de la primera ejecución:
+
+```bash
+cd ~/prii3_ivan_ws && git pull
+source /opt/ros/humble/setup.bash && source ~/ros2_ws/install/setup.bash
+colcon build --packages-select eurobot_gazebo g05_prii3_nav_jetbot g05_prii3_nav_eurobot
+source install/setup.bash
+```
+
 | Fichero (`g05_prii3_nav_eurobot`) | Uso |
 |---|---|
 | `aruco_cenital.py` | PBI 4.1: un topic por ArUco |
 | `navegar_arucos.py` | PBI 4.2: ruta por los ArUco con Nav2 y odometría |
 | `vision_tour.py` | PBI 4.3: ruta por los ArUco guiada solo por la cámara cenital |
+| `launch/odometria_sim.launch.py`, `launch/odometria_jetbot.launch.py` | PBI 4.2 en un único launch |
 | `launch/vision_sim.launch.py` | PBI 4.3 en simulación (un único launch) |
 | `launch/vision_jetbot.launch.py` | PBI 4.3 en el JetBot (driver + `vision_tour` en `/g05`) |
 | `localizacion_camara.py`, `navegar_arucos_vision.py` | Alternativa del PBI 4.3 con Nav2 (simulación) |
