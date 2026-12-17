@@ -664,10 +664,20 @@ ArUco del robot del grupo 05: **52**.
 
 ### Demos: un launch por demo
 
-| Demo | Simulación (portátil, Jazzy) | JetBot real (Humble) |
+| Demo | Dónde | Comando |
 |---|---|---|
-| PBI 4.2 — odometría + Nav2 | `ros2 launch g05_prii3_nav_eurobot odometria_sim.launch.py` | `ros2 launch g05_prii3_nav_eurobot odometria_jetbot.launch.py` |
-| PBI 4.1 + 4.3 — cámara cenital | `ros2 launch g05_prii3_nav_eurobot vision_sim.launch.py` | `ros2 launch g05_prii3_nav_eurobot vision_jetbot.launch.py` |
+| PBI 4.1 — ArUcos de la cámara cenital por USB | Portátil | `ros2 launch g05_prii3_nav_eurobot aruco_cenital_usb.launch.py camera_index:=0` |
+| PBI 4.2 — odometría + Nav2 (simulación) | Portátil | `ros2 launch g05_prii3_nav_eurobot odometria_sim.launch.py` |
+| PBI 4.3 — cámara cenital (simulación) | Portátil | `ros2 launch g05_prii3_nav_eurobot vision_sim.launch.py` |
+| PBI 4.2 — odometría + Nav2 (JetBot) | JetBot | `export ROS_DOMAIN_ID=5` y `ros2 launch g05_prii3_nav_eurobot odometria_jetbot.launch.py` |
+| PBI 4.3 — cámara cenital (JetBot) | JetBot | `ros2 launch g05_prii3_nav_eurobot vision_jetbot.launch.py` (fija `ROS_DOMAIN_ID=28`) |
+
+- PBI 4.1: si la torre del I3L7 está publicando, usar otro dominio
+  (`export ROS_DOMAIN_ID=5`) para no mezclar los topics.
+- PBI 4.2 JetBot: robot en el centro mirando a x = 0 y quieto los primeros 3 s
+  (`corregir_giro` mide el sesgo del giróscopo). La ruta empieza a los 20 s.
+- PBI 4.3 JetBot: robot en el centro con ~40 cm libres (autocalibración). Sin
+  calibrar: `calibrar:=false robot_yaw_offset:=-0.063 marker_offset:=0.008 marker_offset_y:=-0.009`.
 
 En el JetBot, antes de la primera ejecución:
 
@@ -683,6 +693,8 @@ source install/setup.bash
 | `aruco_cenital.py` | PBI 4.1: un topic por ArUco |
 | `navegar_arucos.py` | PBI 4.2: ruta por los ArUco con Nav2 y odometría |
 | `vision_tour.py` | PBI 4.3: ruta por los ArUco guiada solo por la cámara cenital |
+| `corregir_giro.py` | Resta el sesgo del giróscopo del JetBot (medido al arrancar) |
+| `launch/aruco_cenital_usb.launch.py` | PBI 4.1 con la cámara por USB |
 | `launch/odometria_sim.launch.py`, `launch/odometria_jetbot.launch.py` | PBI 4.2 en un único launch |
 | `launch/vision_sim.launch.py` | PBI 4.3 en simulación (un único launch) |
 | `launch/vision_jetbot.launch.py` | PBI 4.3 en el JetBot (driver + `vision_tour` en `/g05`) |
