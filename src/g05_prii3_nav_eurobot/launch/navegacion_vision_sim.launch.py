@@ -14,7 +14,8 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
+                            SetEnvironmentVariable, TimerAction)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -26,6 +27,11 @@ def generate_launch_description():
     sim = {'use_sim_time': True}
 
     return LaunchDescription([
+        # Solo se comunica con este ordenador: en la WiFi del laboratorio, otras simulaciones
+        # en el mismo ROS_DOMAIN_ID mezclaban su /clock, /tf y la imagen de la cámara con la
+        # nuestra (Nav2 rechazaba los objetivos y la cámara dejaba de llegar a ratos).
+        # Las terminales de este mismo ordenador siguen viendo los topics.
+        SetEnvironmentVariable('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST'),
         DeclareLaunchArgument('aruco', default_value='52',
                               description='ArUco del robot (grupo 05: 52)'),
         DeclareLaunchArgument('rviz', default_value='true'),

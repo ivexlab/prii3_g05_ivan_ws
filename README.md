@@ -672,6 +672,10 @@ ArUco del robot del grupo 05: **52**.
 | PBI 4.2 — odometría + Nav2 (JetBot) | JetBot | `export ROS_DOMAIN_ID=5` y `ros2 launch g05_prii3_nav_eurobot odometria_jetbot.launch.py` |
 | PBI 4.3 — cámara cenital (JetBot) | JetBot | `ros2 launch g05_prii3_nav_eurobot vision_jetbot.launch.py` (fija `ROS_DOMAIN_ID=28`) |
 
+- Simulaciones: los launch fijan `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` para que
+  otras simulaciones de la WiFi del laboratorio (mismo `ROS_DOMAIN_ID`) no mezclen su
+  `/clock`, `/tf` ni la imagen de la cámara con la nuestra. Las terminales del mismo
+  ordenador siguen viendo los topics.
 - PBI 4.1: si la torre del I3L7 está publicando, usar otro dominio
   (`export ROS_DOMAIN_ID=5`) para no mezclar los topics.
 - PBI 4.2 JetBot: robot en el centro mirando a x = 0 y quieto los primeros 3 s
